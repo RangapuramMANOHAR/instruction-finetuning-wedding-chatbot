@@ -1,0 +1,953 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Eternal Vows Chatbot{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5">
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-soft text-center" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 20px;">
+                <div class="card-body py-4">
+                    <i class="fas fa-question-circle fa-3x mb-3" style="color: white;"></i>
+                    <h4 class="mb-2" style="font-family: 'Playfair Display', serif; font-size: 2.5rem; color: white;">{{ total_queries }}</h4>
+                    <p class="mb-0 fw-semibold" style="color: white;">Total Queries</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-soft text-center" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border-radius: 20px;">
+                <div class="card-body py-4">
+                    <i class="fas fa-users fa-3x mb-3" style="color: white;"></i>
+                    <h4 class="mb-2" style="font-family: 'Playfair Display', serif; font-size: 2.5rem; color: white;">{{ total_sessions }}</h4>
+                    <p class="mb-0 fw-semibold" style="color: white;">Total Sessions</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-soft text-center" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border-radius: 20px;">
+                <div class="card-body py-4">
+                    <i class="fas fa-calendar-alt fa-3x mb-3" style="color: white;"></i>
+                    <h4 class="mb-2" style="font-family: 'Playfair Display', serif; font-size: 2.5rem; color: white;">{{ events|length }}</h4>
+                    <p class="mb-0 fw-semibold" style="color: white;">Events</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-soft text-center" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; border-radius: 20px;">
+                <div class="card-body py-4">
+                    <i class="fas fa-heart fa-3x mb-3" style="color: white;"></i>
+                    {% if active_wedding %}
+                    <h4 class="mb-2" style="font-family: 'Playfair Display', serif; font-size: 1.2rem; color: white;">{{ active_wedding.groom_preferred_name }} & {{ active_wedding.bride_preferred_name }}</h4>
+                    {% else %}
+                    <h4 class="mb-2" style="font-family: 'Playfair Display', serif; color: white;">No Active Wedding</h4>
+                    {% endif %}
+                    <p class="mb-0 fw-semibold" style="color: white;">Active Wedding</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wedding Management Tabs -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-0 shadow-soft">
+                <div class="card-header bg-transparent border-0 px-0">
+                    <ul class="nav nav-tabs justify-content-center" id="weddingTabs" role="tablist" style="border-bottom: none;">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active px-4 py-3" id="upload-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#upload" type="button" role="tab" style="border-radius: 15px 15px 0 0; background: white; color: var(--text-dark); border: 1px solid #e0e0e0; margin: 0 2px;">
+                                <i class="fas fa-upload me-2" style="color: var(--text-dark);"></i>Upload JSON
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link px-4 py-3" id="manual-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#manual" type="button" role="tab" style="border-radius: 15px 15px 0 0; background: white; color: var(--text-dark); border: 1px solid #e0e0e0; margin: 0 2px;">
+                                <i class="fas fa-edit me-2" style="color: var(--text-dark);"></i>Manual Input
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link px-4 py-3" id="manage-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#manage" type="button" role="tab" style="border-radius: 15px 15px 0 0; background: white; color: var(--text-dark); border: 1px solid #e0e0e0; margin: 0 2px;">
+                                <i class="fas fa-cog me-2" style="color: var(--text-dark);"></i>Manage Weddings
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body p-0">
+                    <div class="tab-content px-4 py-4" id="weddingTabsContent">
+                        <!-- Upload JSON Tab -->
+                        <div class="tab-pane fade show active" id="upload" role="tabpanel">
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <h5 class="mb-3" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Upload JSON File</h5>
+                                    <form id="uploadForm" enctype="multipart/form-data">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Select JSON File</label>
+                                            <div class="input-group">
+                                                <input type="file" class="form-control" id="jsonFile" accept=".json" required style="border-radius: 15px 0 0 15px;">
+                                                <button type="submit" class="btn" style="background: var(--accent-gold); color: white; border-radius: 0 15px 15px 0;">
+                                                    <i class="fas fa-upload me-2" style="color: white;"></i>Upload & Activate
+                                                </button>
+                                            </div>
+                                            <div class="form-text mt-2" style="color: var(--text-dark);">
+                                                Upload a JSON file with complete wedding details.
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                                <div class="col-md-6">
+                                    <h5 class="mb-3" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Paste JSON Data</h5>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold" style="color: var(--text-dark);">JSON Data</label>
+                                        <textarea class="form-control" id="jsonData" rows="10" 
+                                                  placeholder='Paste JSON data here...' style="border-radius: 15px; background: rgba(255,255,255,0.8);"></textarea>
+                                    </div>
+                                    <button type="button" class="btn w-100" onclick="uploadJsonData()" style="background: var(--accent-gold); color: white; border-radius: 15px;">
+                                        <i class="fas fa-paste me-2" style="color: white;"></i>Upload from Text
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Manual Input Tab -->
+                        <div class="tab-pane fade" id="manual" role="tabpanel">
+                            <form id="manualForm">
+                                <!-- Couple Information -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <h5 class="border-bottom pb-3 mb-4" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Couple Information</h5>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Groom Full Name <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="groom_full_name" required style="border-radius: 15px;">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Groom Preferred Name <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="groom_preferred_name" required style="border-radius: 15px;">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Groom Name Pronunciation</label>
+                                            <input type="text" class="form-control" name="groom_pronunciation" style="border-radius: 15px;">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Bride Full Name <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="bride_full_name" required style="border-radius: 15px;">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Bride Preferred Name <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="bride_preferred_name" required style="border-radius: 15px;">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Bride Name Pronunciation</label>
+                                            <input type="text" class="form-control" name="bride_pronunciation" style="border-radius: 15px;">
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Wedding Hashtag <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="wedding_hashtag" required style="border-radius: 15px;">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Love Story (Short)</label>
+                                            <textarea class="form-control" name="love_story" rows="2" 
+                                                      placeholder="Brief love story..." style="border-radius: 15px;"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Contact Information -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <h5 class="border-bottom pb-3 mb-4" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Contact Information</h5>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">RSVP Contact Name <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="rsvp_contact" required style="border-radius: 15px;">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">RSVP Phone <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="rsvp_phone" required style="border-radius: 15px;">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">RSVP Email <span class="text-danger">*</span></label>
+                                            <input type="email" class="form-control" name="rsvp_email" required style="border-radius: 15px;">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">RSVP Deadline <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="rsvp_deadline" 
+                                                   placeholder="e.g., 2026-01-20" required style="border-radius: 15px;">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">General Contact Email <span class="text-danger">*</span></label>
+                                            <input type="email" class="form-control" name="general_contact_email" required style="border-radius: 15px;">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">General Contact Phone <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" name="general_contact_phone" required style="border-radius: 15px;">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Events Section -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <div class="d-flex justify-content-between align-items-center mb-4">
+                                            <h5 class="border-bottom pb-2" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Wedding Events</h5>
+                                            <button type="button" class="btn btn-outline-primary" 
+                                                    onclick="addEventField()" style="border-radius: 15px;">
+                                                <i class="fas fa-plus me-2" style="color: var(--accent-gold);"></i>Add Event
+                                            </button>
+                                        </div>
+                                        <div id="eventsContainer">
+                                            <!-- Event fields will be added here dynamically -->
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Additional Information -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <h5 class="border-bottom pb-3 mb-4" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Additional Information</h5>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Parking Information</label>
+                                            <textarea class="form-control" name="parking_info" rows="2" style="border-radius: 15px;"></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Transport Information</label>
+                                            <textarea class="form-control" name="transport_info" rows="2" style="border-radius: 15px;"></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Accommodation Information</label>
+                                            <textarea class="form-control" name="accommodation_info" rows="2" style="border-radius: 15px;"></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Accessibility Information</label>
+                                            <textarea class="form-control" name="accessibility_info" rows="2" style="border-radius: 15px;"></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Emergency Information</label>
+                                            <textarea class="form-control" name="emergency_info" rows="2" style="border-radius: 15px;"></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Weather Plan</label>
+                                            <textarea class="form-control" name="weather_plan" rows="2" style="border-radius: 15px;"></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Social Media Policy</label>
+                                            <textarea class="form-control" name="social_media_policy" rows="2" style="border-radius: 15px;"></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold" style="color: var(--text-dark);">Security Policy</label>
+                                            <textarea class="form-control" name="security_policy" rows="2" style="border-radius: 15px;"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-lg px-5" style="background: var(--accent-gold); color: white; border-radius: 50px; font-weight: 600; box-shadow: 0 4px 15px rgba(249, 215, 28, 0.3);">
+                                        <i class="fas fa-save me-2" style="color: white;"></i>Save Wedding Details
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <!-- Manage Weddings Tab -->
+                        <div class="tab-pane fade" id="manage" role="tabpanel">
+                            <h5 class="mb-4 text-center" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Available Weddings</h5>
+                            <div class="row g-4">
+                                {% for data in wedding_data %}
+                                {% set wedding = data.wedding %}
+                                <div class="col-md-6">
+                                    <div class="card h-100 border-0 shadow-soft {% if wedding.is_active %}border-start border-4 border-success{% endif %}" style="border-radius: 15px;">
+                                        <div class="card-body py-4">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div class="flex-grow-1">
+                                                    <h6 class="card-title mb-2" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">
+                                                        {{ wedding.groom_preferred_name }} & {{ wedding.bride_preferred_name }}
+                                                        {% if wedding.is_active %}
+                                                        <span class="badge" style="background: var(--accent-gold); color: white; border-radius: 15px;">Active</span>
+                                                        {% endif %}
+                                                    </h6>
+                                                    <p class="mb-2">
+                                                        <small class="text-muted">#{{ wedding.wedding_hashtag }}</small>
+                                                    </p>
+                                                    <p class="mb-0">
+                                                        <small class="text-muted">
+                                                            <i class="fas fa-calendar me-1" style="color: var(--text-dark);"></i>Created: {{ wedding.created_at.strftime('%Y-%m-%d') }}<br>
+                                                            <i class="fas fa-calendar-day me-1" style="color: var(--text-dark);"></i>Events: {{ data.event_count }}
+                                                        </small>
+                                                    </p>
+                                                </div>
+                                                <div class="btn-group-vertical btn-group-sm ms-3">
+                                                    {% if not wedding.is_active %}
+                                                    <button class="btn btn-outline-primary mb-1 px-3 py-2" 
+                                                            onclick="activateWedding('{{ wedding.wedding_id }}')" style="border-radius: 10px; color: var(--text-dark);">
+                                                        <i class="fas fa-play me-1" style="color: var(--text-dark);"></i>Activate
+                                                    </button>
+                                                    {% endif %}
+                                                    <button class="btn btn-outline-info mb-1 px-3 py-2" 
+                                                            onclick="viewWedding('{{ wedding.wedding_id }}')" style="border-radius: 10px; color: var(--text-dark);">
+                                                        <i class="fas fa-eye me-1" style="color: var(--text-dark);"></i>View
+                                                    </button>
+                                                    <button class="btn btn-outline-danger px-3 py-2" 
+                                                            onclick="deleteWedding('{{ wedding.wedding_id }}')" style="border-radius: 10px; color: var(--text-dark);">
+                                                        <i class="fas fa-trash me-1" style="color: var(--text-dark);"></i>Delete
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <div class="col-12 text-center py-5">
+                                    <i class="fas fa-heart-broken fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">No weddings configured yet.</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-0 shadow-soft">
+                <div class="card-header bg-transparent border-0 px-4 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">
+                            <i class="fas fa-chart-bar me-2" style="color: var(--text-dark);"></i>Analytics Dashboard
+                        </h5>
+                        {% if active_wedding %}
+                        <span class="badge" style="background: var(--primary-gradient); border-radius: 20px; padding: 0.5rem 1rem; color: white;">
+                            {{ active_wedding.groom_preferred_name }} & {{ active_wedding.bride_preferred_name }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    {% if active_wedding %}
+                    <div class="row g-4" id="analyticsCharts">
+                        <div class="col-md-6">
+                            <h6 class="mb-3" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Most Common Questions</h6>
+                            <div id="chart1" class="bg-light rounded p-3" style="height: 300px; border-radius: 15px;"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="mb-3" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Daily Query Volume</h6>
+                            <div id="chart2" class="bg-light rounded p-3" style="height: 300px; border-radius: 15px;"></div>
+                        </div>
+                        <div class="col-12">
+                            <h6 class="mb-3" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">Most Active Sessions</h6>
+                            <div id="chart3" class="bg-light rounded p-3" style="height: 300px; border-radius: 15px;"></div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No active wedding. Analytics will appear here when a wedding is activated.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Events Section -->
+    {% if active_wedding and events %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-0 shadow-soft">
+                <div class="card-header bg-transparent border-0 px-4 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">
+                            <i class="fas fa-calendar-day me-2" style="color: var(--text-dark);"></i>Current Wedding Events
+                        </h5>
+                        <button class="btn btn-outline-primary" onclick="showAddEventModal()" style="border-radius: 15px;">
+                            <i class="fas fa-plus me-2" style="color: var(--accent-gold);"></i>Add Event
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4">
+                        {% for event in events %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-0 shadow-soft" style="border-radius: 15px;">
+                                <div class="card-header bg-light px-3 py-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <strong style="color: var(--text-dark);">{{ event.event_name }}</strong>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-secondary" 
+                                                    onclick="editEvent({{ event.id }})" style="border-radius: 10px;">
+                                                <i class="fas fa-edit" style="color: var(--text-dark);"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger" 
+                                                    onclick="deleteEvent({{ event.id }})" style="border-radius: 10px;">
+                                                <i class="fas fa-trash" style="color: var(--text-dark);"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-body py-3">
+                                    <p class="mb-2"><i class="fas fa-calendar me-2" style="color: var(--text-dark);"></i>{{ event.date_human }}</p>
+                                    <p class="mb-2"><i class="fas fa-clock me-2" style="color: var(--text-dark);"></i>{{ event.time }}</p>
+                                    <p class="mb-2"><i class="fas fa-map-marker-alt me-2" style="color: var(--text-dark);"></i>{{ event.venue_name }}</p>
+                                    <p class="mb-0"><small style="color: var(--text-dark);">{{ event.venue_address }}</small></p>
+                                    {% if event.dress_code %}
+                                    <p class="mt-2 mb-0"><small><strong style="color: var(--accent-gold);">Dress Code:</strong> {{ event.dress_code[:100] }}{% if event.dress_code|length > 100 %}...{% endif %}</small></p>
+                                    {% endif %}
+                                    {% if event.notes %}
+                                    <p class="mt-2 mb-0"><small><strong style="color: var(--accent-gold);">Notes:</strong> {{ event.notes[:100] }}{% if event.notes|length > 100 %}...{% endif %}</small></p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Queries -->
+    {% if active_wedding %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-soft">
+                <div class="card-header bg-transparent border-0 px-4 py-3">
+                    <h5 class="mb-0" style="font-family: 'Playfair Display', serif; color: var(--text-dark);">
+                        <i class="fas fa-history me-2" style="color: var(--text-dark);"></i>Recent Queries
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    {% if recent_queries %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="color: var(--text-dark);">Time</th>
+                                    <th style="color: var(--text-dark);">Question</th>
+                                    <th style="color: var(--text-dark);">Response</th>
+                                    <th style="color: var(--text-dark);">Session</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for query in recent_queries %}
+                                <tr>
+                                    <td><small style="color: var(--text-dark);">{{ query.created_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+                                    <td style="color: var(--text-dark);">{{ query.question }}</td>
+                                    <td><small style="color: var(--text-dark);">{{ query.generated_response }}</small></td>
+                                    <td><code style="color: var(--text-dark);">{{ query.user_session[:8] }}...</code></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No queries yet for this wedding.</p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="text-center mt-4">
+                        <a href="{{ url_for('export_data') }}" class="btn" style="background: var(--accent-gold); color: white; border-radius: 15px; padding: 0.75rem 2rem;">
+                            <i class="fas fa-download me-2" style="color: white;"></i>Export Data
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modals -->
+<!-- Wedding Details Modal -->
+<div class="modal fade" id="weddingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow-soft" style="border-radius: 20px;">
+            <div class="modal-header border-0" style="background: var(--primary-gradient); color: white;">
+                <h5 class="modal-title" style="font-family: 'Playfair Display', serif;"><i class="fas fa-info-circle me-2" style="color: white;"></i>Wedding Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <pre id="weddingJson" class="p-3 bg-light rounded" style="max-height: 400px; overflow-y: auto; font-size: 0.9rem; border-radius: 15px;"></pre>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 15px;">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Event Modal -->
+<div class="modal fade" id="addEventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow-soft" style="border-radius: 20px;">
+            <div class="modal-header border-0" style="background: var(--primary-gradient); color: white;">
+                <h5 class="modal-title" style="font-family: 'Playfair Display', serif;"><i class="fas fa-plus-circle me-2" style="color: white;"></i>Add New Event</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="addEventForm">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: var(--text-dark);">Event Name <span class="text-danger">*</span></label>
+                        <select class="form-select" name="event_name" required style="border-radius: 15px;">
+                            <option value="">Select Event</option>
+                            <option value="Haldi">Haldi</option>
+                            <option value="Mehendi">Mehendi</option>
+                            <option value="Sangeet">Sangeet</option>
+                            <option value="Wedding">Wedding</option>
+                            <option value="Reception">Reception</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: var(--text-dark);">Date (YYYY-MM-DD) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="date" 
+                               placeholder="2026-01-01" required style="border-radius: 15px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: var(--text-dark);">Date (Human Readable) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="date_human" 
+                               placeholder="January 01, 2026" required style="border-radius: 15px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: var(--text-dark);">Time <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="time" 
+                               placeholder="8:00 PM" required style="border-radius: 15px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: var(--text-dark);">Venue Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="venue_name" required style="border-radius: 15px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: var(--text-dark);">Venue Address <span class="text-danger">*</span></label>
+                        <textarea class="form-control" name="venue_address" rows="2" required style="border-radius: 15px;"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: var(--text-dark);">Dress Code</label>
+                        <textarea class="form-control" name="dress_code" rows="2" style="border-radius: 15px;"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: var(--text-dark);">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2" style="border-radius: 15px;"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 15px;">Cancel</button>
+                <button type="button" class="btn" onclick="saveNewEvent()" style="background: var(--accent-gold); color: white; border-radius: 15px;">
+                    <i class="fas fa-save me-2" style="color: white;"></i>Save Event
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Plotly.js for charts -->
+<script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+
+<script>
+    let eventCount = 0;
+    
+    // Initialize event fields
+    document.addEventListener('DOMContentLoaded', function() {
+        addEventField(); // Add one initial event field
+        {% if active_wedding %}
+        loadCharts();
+        {% endif %}
+        
+        // Add file upload form submission
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await uploadJsonFile();
+        });
+    });
+    
+    // Add event field dynamically
+    function addEventField() {
+        eventCount++;
+        const eventsContainer = document.getElementById('eventsContainer');
+        const eventHtml = `
+            <div class="card mb-4 event-field border-0 shadow-soft" id="event-${eventCount}" style="border-radius: 15px;">
+                <div class="card-header bg-light px-3 py-2" style="border-radius: 15px 15px 0 0;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong style="color: var(--text-dark);">Event ${eventCount}</strong>
+                        <button type="button" class="btn btn-sm btn-outline-danger" 
+                                onclick="removeEventField(${eventCount})" style="border-radius: 10px;">
+                            <i class="fas fa-times" style="color: var(--text-dark);"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" style="color: var(--text-dark);">Event Name <span class="text-danger">*</span></label>
+                                <select class="form-select" name="events[${eventCount}][event_name]" required style="border-radius: 15px;">
+                                    <option value="">Select Event</option>
+                                    <option value="Haldi">Haldi</option>
+                                    <option value="Mehendi">Mehendi</option>
+                                    <option value="Sangeet">Sangeet</option>
+                                    <option value="Wedding">Wedding</option>
+                                    <option value="Reception">Reception</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" style="color: var(--text-dark);">Date (YYYY-MM-DD) <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" 
+                                       name="events[${eventCount}][date]" 
+                                       placeholder="2026-01-01" required style="border-radius: 15px;">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" style="color: var(--text-dark);">Date (Human Readable) <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" 
+                                       name="events[${eventCount}][date_human]" 
+                                       placeholder="January 01, 2026" required style="border-radius: 15px;">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" style="color: var(--text-dark);">Time <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" 
+                                       name="events[${eventCount}][time]" 
+                                       placeholder="8:00 PM" required style="border-radius: 15px;">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" style="color: var(--text-dark);">Venue Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" 
+                                       name="events[${eventCount}][venue_name]" required style="border-radius: 15px;">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" style="color: var(--text-dark);">Venue Address <span class="text-danger">*</span></label>
+                                <textarea class="form-control" 
+                                          name="events[${eventCount}][venue_address]" 
+                                          rows="2" required style="border-radius: 15px;"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" style="color: var(--text-dark);">Dress Code</label>
+                                <textarea class="form-control" 
+                                          name="events[${eventCount}][dress_code]" 
+                                          rows="2" style="border-radius: 15px;"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" style="color: var(--text-dark);">Notes</label>
+                                <textarea class="form-control" 
+                                          name="events[${eventCount}][notes]" 
+                                          rows="2" style="border-radius: 15px;"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        eventsContainer.insertAdjacentHTML('beforeend', eventHtml);
+    }
+    
+    // Remove event field
+    function removeEventField(eventId) {
+        const eventField = document.getElementById(`event-${eventId}`);
+        if (eventField) {
+            eventField.remove();
+        }
+    }
+    
+    // Upload JSON file
+    async function uploadJsonFile() {
+        const fileInput = document.getElementById('jsonFile');
+        const file = fileInput.files[0];
+        
+        if (!file) {
+            alert('Please select a JSON file');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('json_file', file);
+        
+        try {
+            const response = await fetch('/api/wedding/upload', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            if (response.ok) {
+                alert('Wedding details uploaded successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('Error uploading wedding details: ' + error.message);
+        }
+    }
+    
+    // Upload JSON from text
+    async function uploadJsonData() {
+        const jsonData = document.getElementById('jsonData').value.trim();
+        if (!jsonData) {
+            alert('Please enter JSON data');
+            return;
+        }
+        
+        try {
+            // Validate JSON
+            JSON.parse(jsonData);
+        } catch (e) {
+            alert('Invalid JSON format: ' + e.message);
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/wedding/text-upload', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ wedding_data: jsonData })
+            });
+            
+            const result = await response.json();
+            if (response.ok) {
+                alert('Wedding details uploaded successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('Error uploading wedding details: ' + error.message);
+        }
+    }
+    
+    // Manual form submission
+    document.getElementById('manualForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = {};
+        
+        // Convert FormData to object
+        for (let [key, value] of formData.entries()) {
+            if (key.includes('[') && key.includes(']')) {
+                // Handle nested events data
+                const match = key.match(/(\w+)\[(\d+)\]\[(\w+)\]/);
+                if (match) {
+                    const [, prefix, index, field] = match;
+                    if (!data[prefix]) data[prefix] = {};
+                    if (!data[prefix][index]) data[prefix][index] = {};
+                    data[prefix][index][field] = value;
+                }
+            } else {
+                data[key] = value;
+            }
+        }
+        
+        // Convert events object to array
+        if (data.events) {
+            data.events = Object.values(data.events);
+        }
+        
+        try {
+            const response = await fetch('/api/wedding/manual', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            if (response.ok) {
+                alert('Wedding details saved successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('Error saving wedding details: ' + error.message);
+        }
+    });
+    
+    // Load analytics charts
+    async function loadCharts() {
+        try {
+            const response = await fetch('/api/analytics/charts');
+            const chartsData = await response.json();
+            
+            if (!response.ok) {
+                throw new Error('Failed to fetch charts data');
+            }
+            
+            // Render each chart
+            if (chartsData.chart1) {
+                const chart1Data = JSON.parse(chartsData.chart1);
+                Plotly.newPlot('chart1', chart1Data.data, chart1Data.layout, {responsive: true});
+            } else {
+                document.getElementById('chart1').innerHTML = '<div class="text-center py-5"><i class="fas fa-chart-line fa-2x text-muted mb-2"></i><p class="text-muted">No data available</p></div>';
+            }
+            
+            if (chartsData.chart2) {
+                const chart2Data = JSON.parse(chartsData.chart2);
+                Plotly.newPlot('chart2', chart2Data.data, chart2Data.layout, {responsive: true});
+            } else {
+                document.getElementById('chart2').innerHTML = '<div class="text-center py-5"><i class="fas fa-chart-line fa-2x text-muted mb-2"></i><p class="text-muted">No data available</p></div>';
+            }
+            
+            if (chartsData.chart3) {
+                const chart3Data = JSON.parse(chartsData.chart3);
+                Plotly.newPlot('chart3', chart3Data.data, chart3Data.layout, {responsive: true});
+            } else {
+                document.getElementById('chart3').innerHTML = '<div class="text-center py-5"><i class="fas fa-chart-line fa-2x text-muted mb-2"></i><p class="text-muted">No data available</p></div>';
+            }
+            
+        } catch (error) {
+            console.error('Error loading charts:', error);
+            // Show error in all chart containers
+            const errorHTML = '<div class="text-danger text-center py-5"><i class="fas fa-exclamation-triangle fa-2x mb-2"></i><p>Error loading chart: ' + error.message + '</p></div>';
+            document.getElementById('chart1').innerHTML = errorHTML;
+            document.getElementById('chart2').innerHTML = errorHTML;
+            document.getElementById('chart3').innerHTML = errorHTML;
+        }
+    }
+    
+    // Activate wedding
+    async function activateWedding(weddingId) {
+        if (!confirm('Are you sure you want to activate this wedding?')) return;
+        
+        try {
+            const response = await fetch(`/api/wedding/${weddingId}/activate`, {
+                method: 'POST'
+            });
+            
+            const result = await response.json();
+            if (response.ok) {
+                alert('Wedding activated successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('Error activating wedding: ' + error.message);
+        }
+    }
+    
+    // View wedding details
+    async function viewWedding(weddingId) {
+        try {
+            const response = await fetch(`/api/wedding/${weddingId}`);
+            const weddingData = await response.json();
+            
+            document.getElementById('weddingJson').textContent = 
+                JSON.stringify(weddingData, null, 2);
+            
+            new bootstrap.Modal(document.getElementById('weddingModal')).show();
+        } catch (error) {
+            alert('Error loading wedding details: ' + error.message);
+        }
+    }
+    
+    // Delete wedding
+    async function deleteWedding(weddingId) {
+        if (!confirm('Are you sure you want to delete this wedding? This will also delete all associated queries and events.')) return;
+        
+        try {
+            const response = await fetch(`/api/wedding/${weddingId}`, {
+                method: 'DELETE'
+            });
+            
+            const result = await response.json();
+            if (response.ok) {
+                alert('Wedding deleted successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('Error deleting wedding: ' + error.message);
+        }
+    }
+    
+    // Show add event modal
+    function showAddEventModal() {
+        document.getElementById('addEventForm').reset();
+        new bootstrap.Modal(document.getElementById('addEventModal')).show();
+    }
+    
+    // Save new event
+    async function saveNewEvent() {
+        const form = document.getElementById('addEventForm');
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        
+        try {
+            const response = await fetch('/api/event/{{ active_wedding.wedding_id }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            if (response.ok) {
+                alert('Event added successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('Error adding event: ' + error.message);
+        }
+    }
+    
+    // Delete event
+    async function deleteEvent(eventId) {
+        if (!confirm('Are you sure you want to delete this event?')) return;
+        
+        try {
+            const response = await fetch(`/api/event/${eventId}`, {
+                method: 'DELETE'
+            });
+            
+            const result = await response.json();
+            if (response.ok) {
+                alert('Event deleted successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('Error deleting event: ' + error.message);
+        }
+    }
+</script>
+{% endblock %}

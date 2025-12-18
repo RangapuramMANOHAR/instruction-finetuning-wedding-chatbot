@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Chat with Eternal Vows Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <div class="card border-0 shadow-soft" style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 20px;">
+                <div class="card-header text-center p-4" style="background: var(--primary-gradient); color: white; border-radius: 20px 20px 0 0;">
+                    <i class="fas fa-comments-heart fa-3x mb-3" style="color: var(--accent-gold);"></i>
+                    <h3 class="mb-2" style="font-family: 'Playfair Display', serif;">Your Wedding Whisperer</h3>
+                    {% if wedding %}
+                    <div class="d-flex justify-content-center align-items-center mb-2">
+                        <i class="fas fa-ring me-2" style="color: var(--accent-gold);"></i>
+                        <small style="font-family: 'Playfair Display', serif; font-style: italic; opacity: 0.9;">{{ wedding.groom_preferred_name }} &amp; {{ wedding.bride_preferred_name }} - #{{ wedding.wedding_hashtag }}</small>
+                    </div>
+                    {% endif %}
+                    <p class="mb-0 opacity-75">Ask away about your dream day details</p>
+                </div>
+                <div class="card-body p-4">
+                    <div class="chat-container mb-4" id="chatContainer">
+                        <div class="bot-message fade-in-up">
+                            <strong>Eternal Vows:</strong> Greetings, lovebirds! I'm here to weave magic into your wedding tale. Inquire about cherished moments, venues that enchant, or attire that captivates. What's on your heart?
+                        </div>
+                    </div>
+                    
+                    <form id="chatForm">
+                        <div class="input-group">
+                            <input type="text" class="form-control border-0 ps-4" id="questionInput" 
+                                   placeholder="Whisper your wedding wonders..." required style="border-radius: 50px 0 0 50px; background: rgba(255, 255, 255, 0.8);">
+                            <button class="btn" type="submit" id="sendButton" style="background: var(--accent-gold); color: white; border-radius: 0 50px 50px 0; font-weight: 600; box-shadow: 0 4px 15px rgba(249, 215, 28, 0.3); transition: all 0.3s ease;">
+                                <i class="fas fa-paper-plane me-2"></i><span>Send Wish</span>
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-4 text-center">
+                        <small class="text-muted fw-semibold">Or spark a question:</small>
+                        <div class="d-flex flex-wrap justify-content-center gap-2 mt-2">
+                            <button type="button" class="btn btn-outline-light btn-sm quick-question px-3 py-2" data-question="What is the date of the Sangeet?" style="border: 1px solid var(--accent-blush); color: var(--text-dark); border-radius: 20px; transition: all 0.3s ease;">
+                                <i class="fas fa-calendar-alt me-1"></i>Sangeet Glow?
+                            </button>
+                            <button type="button" class="btn btn-outline-light btn-sm quick-question px-3 py-2" data-question="Where is the Wedding ceremony?" style="border: 1px solid var(--accent-blush); color: var(--text-dark); border-radius: 20px; transition: all 0.3s ease;">
+                                <i class="fas fa-map-marker-alt me-1"></i>Venue Magic?
+                            </button>
+                            <button type="button" class="btn btn-outline-light btn-sm quick-question px-3 py-2" data-question="What is the dress code for Reception?" style="border: 1px solid var(--accent-blush); color: var(--text-dark); border-radius: 20px; transition: all 0.3s ease;">
+                                <i class="fas fa-tux me-1"></i>Reception Attire?
+                            </button>
+                            <button type="button" class="btn btn-outline-light btn-sm quick-question px-3 py-2" data-question="What time does the Mehendi start?" style="border: 1px solid var(--accent-blush); color: var(--text-dark); border-radius: 20px; transition: all 0.3s ease;">
+                                <i class="fas fa-clock me-1"></i>Mehendi Moment?
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    let sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+    let isProcessing = false;
+    
+    function addMessage(message, isUser = false) {
+        const chatContainer = document.getElementById('chatContainer');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = isUser ? 'user-message' : 'bot-message';
+        messageDiv.innerHTML = `<strong>${isUser ? 'You' : 'Eternal Vows'}:</strong> ${message}`;
+        messageDiv.style.opacity = '0';
+        messageDiv.style.transform = 'translateY(20px)';
+        chatContainer.appendChild(messageDiv);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        
+        // Animate in
+        setTimeout(() => {
+            messageDiv.style.transition = 'all 0.5s ease';
+            messageDiv.style.opacity = '1';
+            messageDiv.style.transform = 'translateY(0)';
+        }, 100);
+    }
+    
+    async function sendMessage(question) {
+        if (isProcessing) return;
+        
+        isProcessing = true;
+        const input = document.getElementById('questionInput');
+        const sendButton = document.getElementById('sendButton');
+        const buttonText = sendButton.querySelector('span');
+        
+        // Add user message immediately
+        addMessage(question, true);
+        input.value = '';
+        input.disabled = true;
+        sendButton.disabled = true;
+        sendButton.style.background = 'var(--text-light)';
+        buttonText.innerHTML = 'Whispering...';
+        
+        // Show loading indicator
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'bot-message';
+        loadingDiv.id = 'loadingMessage';
+        loadingDiv.innerHTML = '<strong>Eternal Vows:</strong> <i class="fas fa-heart fa-beat me-2" style="color: var(--accent-blush);"></i> Crafting your answer...';
+        document.getElementById('chatContainer').appendChild(loadingDiv);
+        
+        try {
+            console.log('Sending question:', question);
+            
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    question: question,
+                    session_id: sessionId
+                })
+            });
+            
+            console.log('Response status:', response.status);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('Response data:', data);
+            
+            // Remove loading indicator
+            const loadingElement = document.getElementById('loadingMessage');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+            
+            if (data.response) {
+                addMessage(data.response);
+            } else {
+                addMessage('Oh dear, a veil has fallen over my thoughts. Shall we try again?');
+            }
+            
+        } catch (error) {
+            console.error('Chat error:', error);
+            
+            // Remove loading indicator
+            const loadingElement = document.getElementById('loadingMessage');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+            
+            addMessage('A gentle hiccup in the stars. Please whisper again. ✨');
+            
+        } finally {
+            // Re-enable input and button
+            input.disabled = false;
+            sendButton.disabled = false;
+            sendButton.style.background = 'var(--accent-gold)';
+            buttonText.innerHTML = 'Send Wish';
+            input.focus();
+            isProcessing = false;
+        }
+    }
+    
+    // Form submission
+    document.getElementById('chatForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const input = document.getElementById('questionInput');
+        const question = input.value.trim();
+        
+        if (question && !isProcessing) {
+            sendMessage(question);
+        }
+    });
+    
+    // Quick question buttons
+    document.querySelectorAll('.quick-question').forEach(button => {
+        button.addEventListener('click', function() {
+            const question = this.getAttribute('data-question');
+            document.getElementById('questionInput').value = question;
+            sendMessage(question);
+            // Animate button
+            this.style.transform = 'scale(0.95)';
+            setTimeout(() => { this.style.transform = 'scale(1)'; }, 150);
+        });
+    });
+    
+    // Enter key to send (without form submission)
+    document.getElementById('questionInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            const question = this.value.trim();
+            if (question && !isProcessing) {
+                sendMessage(question);
+            }
+        }
+    });
+    
+    // Focus on input when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('questionInput').focus();
+    });
+</script>
+{% endblock %}

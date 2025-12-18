@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Wedding Chatbot - Your AI Wedding Assistant{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-4">Your AI Wedding Assistant</h1>
+        <p class="lead mb-4">Get instant answers to all your wedding-related questions. From event details to dress codes, we've got you covered!</p>
+        
+        {% if not session.get('user_id') %}
+        <div class="mt-5">
+            <a href="{{ url_for('register') }}" class="cta-button me-3">
+                <i class="fas fa-rocket"></i> Get Started Free
+            </a>
+            <a href="{{ url_for('login') }}" class="secondary-button">
+                <i class="fas fa-sign-in-alt"></i> Sign In
+            </a>
+        </div>
+        {% else %}
+        <div class="mt-5">
+            <a href="{{ url_for('chat') }}" class="cta-button">
+                <i class="fas fa-comments"></i> Start Chatting
+            </a>
+            <a href="{{ url_for('admin_dashboard') if session.get('is_admin') else url_for('chat') }}" class="secondary-button ms-3">
+                <i class="fas fa-cog"></i> {{ 'Admin Dashboard' if session.get('is_admin') else 'Go to Chat' }}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="section-padding">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-lg-8 mx-auto">
+                <h2 class="display-5 fw-bold mb-4">Why Choose Our Wedding Chatbot?</h2>
+                <p class="lead">Experience the future of wedding planning with our intelligent AI assistant</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card feature-card h-100 text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <h4>24/7 Availability</h4>
+                    <p class="text-muted">Get answers to your wedding questions anytime, day or night. No waiting for business hours.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card h-100 text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <h4>Event Details</h4>
+                    <p class="text-muted">Quick access to all wedding event information - dates, times, venues, and dress codes.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card h-100 text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h4>AI-Powered</h4>
+                    <p class="text-muted">Advanced AI technology provides accurate, context-aware responses to all your queries.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="section-padding bg-light">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-lg-8 mx-auto">
+                <h2 class="display-5 fw-bold mb-4">How It Works</h2>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-3 text-center">
+                <div class="step-number">1</div>
+                <h5>Create Account</h5>
+                <p>Sign up for free in just 30 seconds</p>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="step-number">2</div>
+                <h5>Access Chat</h5>
+                <p>Enter the chatbot interface</p>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="step-number">3</div>
+                <h5>Ask Questions</h5>
+                <p>Get instant answers about the wedding</p>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="step-number">4</div>
+                <h5>Plan Stress-Free</h5>
+                <p>Enjoy your wedding planning journey</p>
+            </div>
+        </div>
+        
+        {% if not session.get('user_id') %}
+        <div class="text-center mt-5">
+            <a href="{{ url_for('register') }}" class="cta-button">
+                <i class="fas fa-user-plus"></i> Join Now - It's Free!
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

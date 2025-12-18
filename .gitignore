@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.pyc
+.env
+venv/
+
+# Databases
+*.db
+
+# Jupyter notebooks
+*.ipynb
+.ipynb_checkpoints/
+
+# Datasets & training artifacts
+BACKEND/wedding_datasets (1)/
+**/wedding_datasets*/
+datasets/
+data/
+
+# Model & NLP assets
+*.pt
+*.pth
+*.bin
+*.safetensors
+checkpoint-*/
+**/checkpoint-*/
+tokenizer.json
+tokenizer_config.json
+special_tokens_map.json
+adapter_config.json
+chat_template.jinja
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
